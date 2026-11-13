@@ -3,8 +3,8 @@ name: CineRD CI
 on:
   push:
     branches: [main]
+  # También validar PR anidadas (por ejemplo #59 hacia feat/f2-editorial-review).
   pull_request:
-    branches: [main]
 
 jobs:
   backend:
@@ -20,6 +20,12 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - name: Audit Render Blueprint without deploying
+        run: node ../scripts/auditRenderBlueprint.mjs --check
+      - name: Test Render Blueprint safety
+        run: node --test ../scripts/auditRenderBlueprint.test.mjs
+      - name: Offline SQL migrations preflight (no DB / no writes)
+        run: npm run migrate -- --check
       - run: npm test
       - name: Probar auditoría de integración local de solo lectura (sin SQL)
         run: node --test ../scripts/auditLocalCineRD.test.mjs
@@ -46,6 +52,20 @@ jobs:
       - run: npm run editorial:audit
       - name: Probar cola humana de 7 cambios E-4 y 58 textos E-5 sin firmas
         run: node --test ../scripts/prepareClosureEditorial.test.mjs
+      - name: Test F2.3 E4 E5 second pass (without approvals)
+        run: node --test ../scripts/verifyF23EditorialRound2.test.mjs
+      - name: Verify 46 DGCINE outreach rows and 128 unlicensed media stay blocked
+        run: node --test ../scripts/verifyDgcineOutreach.test.mjs
+      - name: Validate all 58 E5 review packets and B/C deployment safeguards
+        run: node --test ../scripts/verifyABCReleaseGates.test.mjs
+      - name: Report A/B/C readiness without granting licenses or deployment
+        run: node ../scripts/verifyABCReleaseGates.mjs
+      - name: Test parallel E4 SQL E5 and production dashboard (read only)
+        run: node --test ../scripts/reportParallelClosure.test.mjs
+      - name: Verify E4 and SQL synopsis preflight cannot mutate data
+        run: node --test ../scripts/verifyParallelClosureSql.test.mjs
+      - name: Report three parallel closure tracks without human sign-offs
+        run: node ../scripts/reportParallelClosure.mjs
       - run: node --test ../scripts/reportAdSenseReadiness.test.mjs
       - name: Test production API and monetization gates (offline)
         run: node --test ../scripts/reportProductionCommercial.test.mjs
@@ -160,6 +180,8 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - name: Install backend packages (Windows)
         run: npm ci
+      - name: Preflight SQL migrations on Windows (offline)
+        run: npm run migrate -- --check
       - name: Run backend tests on Windows
         run: npm test
       - name: Test read-only local audit on Windows
