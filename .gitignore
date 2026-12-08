@@ -33,3 +33,14 @@ frontend/public/uploads/
 
 # Local SQL preimages — never upload to GitHub
 backend/backups/
+
+# .NET / ASP.NET Core
+**/bin/
+**/obj/
+**/.vs/
+**/TestResults/
+
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
